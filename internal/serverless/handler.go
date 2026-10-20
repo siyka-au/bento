@@ -104,7 +104,7 @@ func (h *Handler) Handle(ctx context.Context, obj any) (any, error) {
 // NewHandler returns a Handler by creating a Bento pipeline.
 func NewHandler(conf config.Type) (*Handler, error) {
 	// No engine version is available in this context.
-	reg, err := telemetry.NewRegistry(conf.ResourceConfig.ResourceTelemetry, "")
+	reg, err := telemetry.NewRegistry(conf.ResourceTelemetry, "")
 	if err != nil {
 		return nil, fmt.Errorf("failed to initialise telemetry resources: %v", err)
 	}

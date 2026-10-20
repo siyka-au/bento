@@ -34,7 +34,7 @@ func RunService(c *cli.Context, cliOpts *CLIOpts, streamsMode bool) int {
 		_ = confReader.Close(c.Context)
 	}()
 
-	reg, err := telemetry.NewRegistry(conf.ResourceConfig.ResourceTelemetry, cliOpts.Version)
+	reg, err := telemetry.NewRegistry(conf.ResourceTelemetry, cliOpts.Version)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Telemetry resource error: %v\n", err)
 		return 1
