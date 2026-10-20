@@ -567,7 +567,7 @@ func (e *Environment) RegisterMetricsExporter(name string, spec *ConfigSpec, cto
 		if err != nil {
 			return nil, err
 		}
-		return newAirGapMetrics(m), nil
+		return NewAirGapMetrics(m), nil
 	}, componentSpec)
 }
 

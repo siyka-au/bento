@@ -187,7 +187,14 @@ type airGapMetrics struct {
 	airGapped MetricsExporter
 }
 
-func newAirGapMetrics(m MetricsExporter) metrics.Type {
+// NewAirGapMetrics adapts a MetricsExporter to the internal metrics.Type
+// interface. RegisterMetricsExporter calls this for every plugin registered
+// through it, and it is also exported for internal bundle components (such
+// as a `metrics: resource: <label>` type backed by a named telemetry
+// resource) that need the same instrument mapping as a MetricsExporter but
+// must register directly with the internal bundle because, unlike a plugin
+// constructor, they need access to the manager the bundle passes in.
+func NewAirGapMetrics(m MetricsExporter) metrics.Type {
 	return &airGapMetrics{m}
 }
 
