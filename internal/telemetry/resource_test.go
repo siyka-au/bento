@@ -20,7 +20,7 @@ import (
 func attrMap(r *Resource) map[string]string {
 	m := map[string]string{}
 	for _, kv := range r.OTelResource().Attributes() {
-		m[string(kv.Key)] = kv.Value.Emit()
+		m[string(kv.Key)] = kv.Value.String()
 	}
 	return m
 }
