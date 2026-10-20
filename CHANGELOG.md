@@ -8,6 +8,7 @@ All notable changes to this project will be documented in this file.
 ### Added
 
  - `otel` metrics exporter that pushes metrics over OTLP (gRPC or HTTP), with optional `histogram_buckets` and opt-in Go `runtime_metrics` @piratecarrot
+ - `telemetry_resources`, a top level field defining named OTel collector resources that `logger.telemetry`, `metrics: { resource: <label> }` and `tracer: { resource: <label> }` can all export to, so the collector address, service attributes and per-signal settings (trace sampling, metrics push interval, histogram buckets, runtime metrics) are defined once and shared instead of repeated per signal @piratecarrot
 
 ## 1.22.0 - 2026-10-09
 
