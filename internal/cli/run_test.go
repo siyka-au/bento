@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -209,4 +211,59 @@ func TestRunCLIEnvFileErrWriter(t *testing.T) {
 	assert.Contains(t, string(captured), "Failed to read dotenv file", "the pre-logger error should reach the custom ErrWriter")
 	assert.Empty(t, stdout.String(), "nothing should be written directly to the child's stdout once ErrWriter is overridden")
 	assert.Empty(t, stderr.String(), "nothing should be written directly to the child's stderr once ErrWriter is overridden")
+}
+
+var capitalise string = `
+input:
+  generate:
+    mapping: 'root.id = "foobar"'
+    interval: "100ms"
+
+pipeline:
+  processors:
+    - mapping: root = content().uppercase()
+
+output:
+  file:
+    codec: lines
+    path: %v
+`
+
+var fetchConfig string = `url: %v/capitalise
+verb: GET
+timeout: 5s`
+
+func TestRunCLIGetConfigViaHttp(t *testing.T) {
+	tmpDir := t.TempDir()
+	outPath := filepath.Join(tmpDir, fmt.Sprintf("out_%v.txt", 1))
+	addr := startConfigServer(t, capitalise, outPath)
+
+	confPath := filepath.Join(tmpDir, fmt.Sprintf("conf_%v", 1))
+	err := os.WriteFile(confPath, fmt.Appendf(nil, fetchConfig, addr), 0o644)
+	require.NoError(t, err)
+
+	ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(time.Second))
+	defer cancel()
+
+	require.NoError(t, icli.App(common.NewCLIOpts("1.2.3", "aaa")).RunContext(ctx, []string{"bento", "-rc", confPath}))
+
+	data, err := os.ReadFile(outPath)
+	require.NoError(t, err)
+	assert.Contains(t, string(data), "FOOBAR")
+}
+
+func startConfigServer(t *testing.T, config, outPath string) string {
+	t.Helper()
+
+	config = fmt.Sprintf(config, outPath)
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/capitalise", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, config)
+	})
+
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+
+	return srv.URL
 }
