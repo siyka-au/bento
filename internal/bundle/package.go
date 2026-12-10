@@ -25,6 +25,7 @@ import (
 	"github.com/warpstreamlabs/bento/internal/component/output"
 	"github.com/warpstreamlabs/bento/internal/component/processor"
 	"github.com/warpstreamlabs/bento/internal/component/ratelimit"
+	"github.com/warpstreamlabs/bento/internal/component/resource"
 	"github.com/warpstreamlabs/bento/internal/component/scanner"
 	"github.com/warpstreamlabs/bento/internal/filepath/ifs"
 	"github.com/warpstreamlabs/bento/internal/log"
@@ -91,6 +92,9 @@ type NewManagement interface {
 	AccessRateLimit(ctx context.Context, name string, fn func(ratelimit.V1)) error
 	StoreRateLimit(ctx context.Context, name string, conf ratelimit.Config) error
 	RemoveRateLimit(ctx context.Context, name string) error
+
+	ProbeResource(name string) bool
+	AccessResource(ctx context.Context, name string, fn func(resource.V1)) error
 
 	GetPipe(name string) (<-chan message.Transaction, error)
 	SetPipe(name string, t <-chan message.Transaction)

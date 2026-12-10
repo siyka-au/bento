@@ -44,5 +44,9 @@ func Spec() docs.FieldSpecs {
 		docs.FieldRateLimit(
 			"rate_limit_resources", "A list of rate limit resources, each must have a unique label.",
 		).Array().LinterFunc(lintResource).HasDefault([]any{}).Advanced(),
+
+		docs.FieldResource(
+			"resources", "A list of plugin resources, each must have a unique label. A plugin resource is a long-lived object, such as a shared connection, that components find by label. They are constructed before any other resource, closed after all of them, and are fixed at startup: they are not reloaded from resource files or managed through the streams API.",
+		).Array().LinterFunc(lintResource).HasDefault([]any{}).Advanced(),
 	}
 }

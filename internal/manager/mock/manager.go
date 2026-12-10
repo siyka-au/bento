@@ -18,6 +18,7 @@ import (
 	"github.com/warpstreamlabs/bento/internal/component/output"
 	"github.com/warpstreamlabs/bento/internal/component/processor"
 	"github.com/warpstreamlabs/bento/internal/component/ratelimit"
+	"github.com/warpstreamlabs/bento/internal/component/resource"
 	"github.com/warpstreamlabs/bento/internal/component/scanner"
 	"github.com/warpstreamlabs/bento/internal/filepath/ifs"
 	"github.com/warpstreamlabs/bento/internal/log"
@@ -34,6 +35,7 @@ type Manager struct {
 	Inputs     map[string]*Input
 	Caches     map[string]map[string]CacheItem
 	RateLimits map[string]RateLimit
+	Resources  map[string]resource.V1
 	Outputs    map[string]OutputWriter
 	Processors map[string]Processor
 	Pipes      map[string]<-chan message.Transaction
@@ -58,6 +60,7 @@ func NewManager() *Manager {
 		Inputs:        map[string]*Input{},
 		Caches:        map[string]map[string]CacheItem{},
 		RateLimits:    map[string]RateLimit{},
+		Resources:     map[string]resource.V1{},
 		Outputs:       map[string]OutputWriter{},
 		Processors:    map[string]Processor{},
 		Pipes:         map[string]<-chan message.Transaction{},
@@ -239,6 +242,29 @@ func (m *Manager) AccessRateLimit(ctx context.Context, name string, fn func(rate
 	r, ok := m.RateLimits[name]
 	if !ok {
 		return component.ErrRateLimitNotFound
+	}
+	fn(r)
+	return nil
+}
+
+// ProbeResource returns true if a plugin resource exists under the provided
+// name.
+func (m *Manager) ProbeResource(name string) bool {
+	m.lock.Lock()
+	defer m.lock.Unlock()
+
+	_, exists := m.Resources[name]
+	return exists
+}
+
+// AccessResource executes a closure on a plugin resource.
+func (m *Manager) AccessResource(ctx context.Context, name string, fn func(resource.V1)) error {
+	m.lock.Lock()
+	defer m.lock.Unlock()
+
+	r, ok := m.Resources[name]
+	if !ok {
+		return component.ErrPluginResourceNotFound
 	}
 	fn(r)
 	return nil

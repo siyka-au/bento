@@ -23,6 +23,7 @@ type MappedDocsProvider struct {
 	outputMap     map[string]ComponentSpec
 	processorMap  map[string]ComponentSpec
 	rateLimitMap  map[string]ComponentSpec
+	resourceMap   map[string]ComponentSpec
 	tracerMap     map[string]ComponentSpec
 	scannerMap    map[string]ComponentSpec
 	componentLock sync.Mutex
@@ -38,6 +39,7 @@ func NewMappedDocsProvider() *MappedDocsProvider {
 		outputMap:    map[string]ComponentSpec{},
 		processorMap: map[string]ComponentSpec{},
 		rateLimitMap: map[string]ComponentSpec{},
+		resourceMap:  map[string]ComponentSpec{},
 		tracerMap:    map[string]ComponentSpec{},
 		scannerMap:   map[string]ComponentSpec{},
 	}
@@ -54,6 +56,7 @@ func (m *MappedDocsProvider) Clone() *MappedDocsProvider {
 		outputMap:    map[string]ComponentSpec{},
 		processorMap: map[string]ComponentSpec{},
 		rateLimitMap: map[string]ComponentSpec{},
+		resourceMap:  map[string]ComponentSpec{},
 		tracerMap:    map[string]ComponentSpec{},
 		scannerMap:   map[string]ComponentSpec{},
 	}
@@ -65,6 +68,7 @@ func (m *MappedDocsProvider) Clone() *MappedDocsProvider {
 	maps.Copy(newM.outputMap, m.outputMap)
 	maps.Copy(newM.processorMap, m.processorMap)
 	maps.Copy(newM.rateLimitMap, m.rateLimitMap)
+	maps.Copy(newM.resourceMap, m.resourceMap)
 	maps.Copy(newM.tracerMap, m.tracerMap)
 	maps.Copy(newM.scannerMap, m.scannerMap)
 	return newM
@@ -90,6 +94,8 @@ func (m *MappedDocsProvider) RegisterDocs(spec ComponentSpec) {
 		m.processorMap[spec.Name] = spec
 	case TypeRateLimit:
 		m.rateLimitMap[spec.Name] = spec
+	case TypeResource:
+		m.resourceMap[spec.Name] = spec
 	case TypeTracer:
 		m.tracerMap[spec.Name] = spec
 	case TypeScanner:
@@ -120,6 +126,8 @@ func (m *MappedDocsProvider) GetDocs(name string, ctype Type) (ComponentSpec, bo
 		spec, ok = m.processorMap[name]
 	case TypeRateLimit:
 		spec, ok = m.rateLimitMap[name]
+	case TypeResource:
+		spec, ok = m.resourceMap[name]
 	case TypeTracer:
 		spec, ok = m.tracerMap[name]
 	case TypeScanner:

@@ -21,6 +21,7 @@ import (
 	"github.com/warpstreamlabs/bento/internal/component/output"
 	"github.com/warpstreamlabs/bento/internal/component/processor"
 	"github.com/warpstreamlabs/bento/internal/component/ratelimit"
+	"github.com/warpstreamlabs/bento/internal/component/resource"
 	"github.com/warpstreamlabs/bento/internal/component/scanner"
 	"github.com/warpstreamlabs/bento/internal/docs"
 	"github.com/warpstreamlabs/bento/internal/filepath/ifs"
@@ -83,6 +84,7 @@ type Type struct {
 	processors *liveResources[processor.V1]
 	outputs    *liveResources[*outputWrapper]
 	rateLimits *liveResources[ratelimit.V1]
+	resources  *liveResources[resource.V1]
 
 	// Collections of component constructors
 	env      *bundle.Environment
@@ -203,6 +205,7 @@ func New(conf ResourceConfig, opts ...OptFunc) (*Type, error) {
 		processors: newLiveResources[processor.V1](),
 		outputs:    newLiveResources[*outputWrapper](),
 		rateLimits: newLiveResources[ratelimit.V1](),
+		resources:  newLiveResources[resource.V1](),
 
 		// Environment defaults to global (everything that was imported).
 		env:      bundle.GlobalEnvironment,
@@ -273,8 +276,21 @@ func New(conf ResourceConfig, opts ...OptFunc) (*Type, error) {
 		}
 		t.rateLimits.Add(c.Label, nil)
 	}
+	for _, c := range conf.Resources {
+		if err := checkLabel("plugin", c.Label); err != nil {
+			return nil, err
+		}
+		t.resources.Add(c.Label, nil)
+	}
 
-	// Labels validated, begin construction
+	// Labels validated, begin construction. Plugin resources come first, as
+	// any other resource may use one.
+	for _, conf := range conf.Resources {
+		if err := t.StoreResource(context.Background(), conf.Label, conf); err != nil {
+			return nil, err
+		}
+	}
+
 	for _, conf := range conf.ResourceRateLimits {
 		if err := t.StoreRateLimit(context.Background(), conf.Label, conf); err != nil {
 			return nil, err
@@ -915,6 +931,62 @@ func (t *Type) RemoveRateLimit(ctx context.Context, name string) error {
 
 //------------------------------------------------------------------------------
 
+// ProbeResource returns true if a plugin resource exists under the provided
+// name.
+func (t *Type) ProbeResource(name string) bool {
+	return t.resources.Probe(name)
+}
+
+// AccessResource attempts to access a plugin resource by a unique identifier
+// and executes a closure function with the resource as an argument. Returns an
+// error if the resource does not exist (or is otherwise inaccessible).
+//
+// During the execution of the provided closure it is guaranteed that the
+// resource will not be closed or removed. However, it is possible for the
+// resource to be accessed by any number of components in parallel.
+func (t *Type) AccessResource(ctx context.Context, name string, fn func(resource.V1)) (err error) {
+	if rerr := t.resources.RAccess(name, func(r resource.V1) {
+		if r == nil {
+			err = ErrResourceNotFound(name)
+			return
+		}
+		fn(r)
+	}); rerr != nil {
+		err = rerr
+	}
+	return
+}
+
+// NewResource attempts to create a new plugin resource from a config.
+func (t *Type) NewResource(conf resource.Config) (resource.V1, error) {
+	return t.env.ResourceInit(conf, t.forLabel(conf.Label))
+}
+
+// StoreResource attempts to store a new plugin resource. If an existing
+// resource has the same name it is closed and removed _before_ the new one is
+// initialized.
+func (t *Type) StoreResource(ctx context.Context, name string, conf resource.Config) error {
+	var initErr error
+	if err := t.resources.Access(name, true, func(r *resource.V1, set func(*resource.V1)) {
+		if r != nil {
+			if initErr = (*r).Close(ctx); initErr != nil {
+				return
+			}
+		}
+
+		var newR resource.V1
+		if newR, initErr = t.intoPath("resources").NewResource(conf); initErr != nil {
+			return
+		}
+		set(&newR)
+	}); err != nil {
+		return err
+	}
+	return initErr
+}
+
+//------------------------------------------------------------------------------
+
 // NewScanner attempts to create a new scanner component from a config.
 func (t *Type) NewScanner(conf scanner.Config) (scanner.Creator, error) {
 	return t.env.ScannerInit(conf, t)
@@ -1028,6 +1100,20 @@ func (t *Type) WaitForClose(ctx context.Context) error {
 			return nil
 		}
 		if err := (*o).WaitForClose(ctx); err != nil {
+			return fmt.Errorf("resource '%s' failed to cleanly shutdown: %v", name, err)
+		}
+		set(nil)
+		return nil
+	}); err != nil {
+		return err
+	}
+
+	// Plugin resources last: every other component may have used one.
+	if err := t.resources.Walk(func(name string, r *resource.V1, set func(r *resource.V1)) error {
+		if r == nil {
+			return nil
+		}
+		if err := (*r).Close(ctx); err != nil {
 			return fmt.Errorf("resource '%s' failed to cleanly shutdown: %v", name, err)
 		}
 		set(nil)

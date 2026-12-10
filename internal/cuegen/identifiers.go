@@ -17,6 +17,9 @@ var (
 	identRateLimitDisjunction = ast.NewIdent("#RateLimit")
 	identRateLimitCollection  = ast.NewIdent("#AllRateLimits")
 
+	identResourceDisjunction = ast.NewIdent("#Resource")
+	identResourceCollection  = ast.NewIdent("#AllResources")
+
 	identBufferDisjunction = ast.NewIdent("#Buffer")
 	identBufferCollection  = ast.NewIdent("#AllBuffers")
 

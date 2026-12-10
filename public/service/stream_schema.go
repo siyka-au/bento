@@ -114,6 +114,7 @@ func (s *ConfigSchema) MarshalJSONV0() ([]byte, error) {
 		Outputs:           s.env.internal.OutputDocs(),
 		Processors:        s.env.internal.ProcessorDocs(),
 		RateLimits:        s.env.internal.RateLimitDocs(),
+		Resources:         s.env.internal.ResourceDocs(),
 		Metrics:           s.env.internal.MetricsDocs(),
 		Tracers:           s.env.internal.TracersDocs(),
 		Scanners:          s.env.internal.ScannerDocs(),
@@ -140,11 +141,17 @@ func compSpecsToDefinition(specs []docs.ComponentSpec, typeFields map[string]doc
 		})
 	}
 
+	// TODO: Convert this to oneOf once issues are resolved.
+	var anyComponent any = map[string]any{"anyOf": componentDefs}
+	if len(componentDefs) == 0 {
+		// No implementations (such as plugin resources when none are
+		// registered): anyOf must not be empty, and nothing is valid.
+		anyComponent = map[string]any{"not": map[string]any{}}
+	}
+
 	return map[string]any{
 		"allOf": []any{
-			map[string]any{
-				"anyOf": componentDefs, // TODO: Convert this to oneOf once issues are resolved.
-			},
+			anyComponent,
 			map[string]any{
 				"type":       "object",
 				"properties": generalFields,
@@ -164,6 +171,7 @@ func (s *ConfigSchema) MarshalJSONSchema() ([]byte, error) {
 		"cache":      compSpecsToDefinition(s.env.internal.CacheDocs(), docs.ReservedFieldsByType(docs.TypeCache)),
 		"processor":  compSpecsToDefinition(s.env.internal.ProcessorDocs(), docs.ReservedFieldsByType(docs.TypeProcessor)),
 		"rate_limit": compSpecsToDefinition(s.env.internal.RateLimitDocs(), docs.ReservedFieldsByType(docs.TypeRateLimit)),
+		"resource":   compSpecsToDefinition(s.env.internal.ResourceDocs(), docs.ReservedFieldsByType(docs.TypeResource)),
 		"output":     compSpecsToDefinition(s.env.internal.OutputDocs(), docs.ReservedFieldsByType(docs.TypeOutput)),
 		"metrics":    compSpecsToDefinition(s.env.internal.MetricsDocs(), docs.ReservedFieldsByType(docs.TypeMetrics)),
 		"tracer":     compSpecsToDefinition(s.env.internal.TracersDocs(), docs.ReservedFieldsByType(docs.TypeTracer)),
@@ -221,6 +229,7 @@ type rawMessageSchema struct {
 	Outputs           []json.RawMessage `json:"outputs,omitempty"`
 	Processors        []json.RawMessage `json:"processors,omitempty"`
 	RateLimits        []json.RawMessage `json:"rate-limits,omitempty"`
+	Resources         []json.RawMessage `json:"resources,omitempty"`
 	Metrics           []json.RawMessage `json:"metrics,omitempty"`
 	Tracers           []json.RawMessage `json:"tracers,omitempty"`
 	Scanners          []json.RawMessage `json:"scanners,omitempty"`
@@ -376,6 +385,21 @@ func expandEnvWithSchema(schema *rawMessageSchema, env *Environment) error {
 		_ = env.RegisterRateLimit(
 			pluginSpec.component.Name, pluginSpec,
 			func(conf *ParsedConfig, mgr *Resources) (RateLimit, error) {
+				return nil, errComponentDisabled
+			})
+	}
+
+	for _, spec := range schema.Resources {
+		pluginSpec := NewConfigSpec()
+		if err := pluginSpec.EncodeJSON(spec); err != nil {
+			return err
+		}
+		if _, exists := env.internal.GetDocs(pluginSpec.component.Name, docs.TypeResource); exists {
+			continue
+		}
+		_ = env.RegisterResource(
+			pluginSpec.component.Name, pluginSpec,
+			func(conf *ParsedConfig, mgr *Resources) (Resource, error) {
 				return nil, errComponentDisabled
 			})
 	}

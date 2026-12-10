@@ -28,6 +28,7 @@ var (
 	FieldTypeCache     FieldType = "cache"
 	FieldTypeProcessor FieldType = "processor"
 	FieldTypeRateLimit FieldType = "rate_limit"
+	FieldTypeResource  FieldType = "resource"
 	FieldTypeOutput    FieldType = "output"
 	FieldTypeMetrics   FieldType = "metrics"
 	FieldTypeTracer    FieldType = "tracer"
@@ -47,6 +48,8 @@ func (t FieldType) IsCoreComponent() (Type, bool) {
 		return TypeProcessor, true
 	case FieldTypeRateLimit:
 		return TypeRateLimit, true
+	case FieldTypeResource:
+		return TypeResource, true
 	case FieldTypeOutput:
 		return TypeOutput, true
 	case FieldTypeTracer:
@@ -543,6 +546,11 @@ func FieldBuffer(name, description string, examples ...any) FieldSpec {
 // FieldCache returns a field spec for a cache typed field.
 func FieldCache(name, description string, examples ...any) FieldSpec {
 	return newField(name, description, examples...).HasType(FieldTypeCache)
+}
+
+// FieldResource returns a field spec for a plugin resource typed field.
+func FieldResource(name, description string, examples ...any) FieldSpec {
+	return newField(name, description, examples...).HasType(FieldTypeResource)
 }
 
 // FieldRateLimit returns a field spec for a rate limit typed field.
