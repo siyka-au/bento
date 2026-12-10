@@ -87,12 +87,13 @@ func (e *ErrBackOff) Error() string {
 
 // Manager errors.
 var (
-	ErrInputNotFound     = errors.New("input not found")
-	ErrCacheNotFound     = errors.New("cache not found")
-	ErrProcessorNotFound = errors.New("processor not found")
-	ErrRateLimitNotFound = errors.New("rate limit not found")
-	ErrOutputNotFound    = errors.New("output not found")
-	ErrPipeNotFound      = errors.New("pipe was not found")
+	ErrInputNotFound          = errors.New("input not found")
+	ErrCacheNotFound          = errors.New("cache not found")
+	ErrProcessorNotFound      = errors.New("processor not found")
+	ErrRateLimitNotFound      = errors.New("rate limit not found")
+	ErrOutputNotFound         = errors.New("output not found")
+	ErrPluginResourceNotFound = errors.New("resource not found")
+	ErrPipeNotFound           = errors.New("pipe was not found")
 )
 
 //------------------------------------------------------------------------------

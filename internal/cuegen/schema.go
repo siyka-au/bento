@@ -92,6 +92,19 @@ func GenerateSchema(sch schema.Full) ([]byte, error) {
 	}
 	root.Decls = append(root.Decls, rateLimitDecls...)
 
+	resourceDecls, err := doComponents(
+		sch.Resources,
+		&componentOptions{
+			collectionIdent:  identResourceCollection,
+			disjunctionIdent: identResourceDisjunction,
+			canLabel:         true,
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+	root.Decls = append(root.Decls, resourceDecls...)
+
 	bufferDecls, err := doComponents(
 		sch.Buffers,
 		&componentOptions{

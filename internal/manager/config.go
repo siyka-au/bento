@@ -6,6 +6,7 @@ import (
 	"github.com/warpstreamlabs/bento/internal/component/output"
 	"github.com/warpstreamlabs/bento/internal/component/processor"
 	"github.com/warpstreamlabs/bento/internal/component/ratelimit"
+	"github.com/warpstreamlabs/bento/internal/component/resource"
 	"github.com/warpstreamlabs/bento/internal/docs"
 	"github.com/warpstreamlabs/bento/internal/telemetry"
 )
@@ -17,6 +18,7 @@ const (
 	fieldResourceCaches     = "cache_resources"
 	fieldResourceRateLimits = "rate_limit_resources"
 	fieldResourceTelemetry  = "telemetry_resources"
+	fieldResources          = "resources"
 )
 
 // ResourceConfig contains fields for specifying resource components at the root
@@ -28,6 +30,7 @@ type ResourceConfig struct {
 	ResourceCaches     []cache.Config     `yaml:"cache_resources,omitempty"`
 	ResourceRateLimits []ratelimit.Config `yaml:"rate_limit_resources,omitempty"`
 	ResourceTelemetry  []telemetry.Config `yaml:"telemetry_resources,omitempty"`
+	Resources          []resource.Config  `yaml:"resources,omitempty"`
 }
 
 // NewResourceConfig creates a ResourceConfig with default values.
@@ -39,6 +42,7 @@ func NewResourceConfig() ResourceConfig {
 		ResourceCaches:     []cache.Config{},
 		ResourceRateLimits: []ratelimit.Config{},
 		ResourceTelemetry:  []telemetry.Config{},
+		Resources:          []resource.Config{},
 	}
 }
 
@@ -51,6 +55,7 @@ func (r *ResourceConfig) AddFrom(extra *ResourceConfig) error {
 	r.ResourceCaches = append(r.ResourceCaches, extra.ResourceCaches...)
 	r.ResourceRateLimits = append(r.ResourceRateLimits, extra.ResourceRateLimits...)
 	r.ResourceTelemetry = append(r.ResourceTelemetry, extra.ResourceTelemetry...)
+	r.Resources = append(r.Resources, extra.Resources...)
 	return nil
 }
 
@@ -148,6 +153,20 @@ func FromParsed(prov docs.Provider, pConf *docs.ParsedConfig) (conf ResourceConf
 			return
 		}
 		conf.ResourceTelemetry = append(conf.ResourceTelemetry, c)
+	}
+
+	if l, err = pConf.FieldAnyList(fieldResources); err != nil {
+		return
+	}
+	for _, p := range l {
+		if v, err = p.FieldAny(); err != nil {
+			return
+		}
+		var c resource.Config
+		if c, err = resource.FromAny(prov, v); err != nil {
+			return
+		}
+		conf.Resources = append(conf.Resources, c)
 	}
 	return
 }

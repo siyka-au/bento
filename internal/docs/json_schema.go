@@ -69,6 +69,8 @@ func (f FieldSpec) JSONSchema() any {
 			spec["$ref"] = "#/definitions/processor"
 		case FieldTypeRateLimit:
 			spec["$ref"] = "#/definitions/rate_limit"
+		case FieldTypeResource:
+			spec["$ref"] = "#/definitions/resource"
 		case FieldTypeOutput:
 			spec["$ref"] = "#/definitions/output"
 		case FieldTypeMetrics:

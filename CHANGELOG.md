@@ -3,6 +3,35 @@ Changelog
 
 All notable changes to this project will be documented in this file.
 
+## [fork] Plugin resources
+
+A plugin can now register a kind of resource, not only inputs, outputs,
+processors, caches, rate limits and buffers. A plugin resource is a labelled,
+long-lived object, such as a connection or a client that several components
+share. It is defined in a new `resources` section, and components find it by
+label:
+
+```yaml
+resources:
+  - label: plant
+    ads_router:
+      net_id: auto
+```
+
+- `service.RegisterResource(name, spec, ctor)` (and the `Environment` method)
+  registers one. The constructor returns a `service.Resource`, which has only
+  `Close(ctx)`.
+- `(*service.Resources).AccessResource(ctx, label, fn)` hands a component the
+  value the constructor returned, to type-assert. `HasResource(label)` checks it
+  exists, and `MockResourcesOptAddResource` adds one to `MockResources`.
+- Plugin resources are built before every other resource and closed after all
+  of them, so any component may use one for its whole life.
+- They share the resource label namespace and may be defined in `-r` resource
+  files. They are fixed at startup: they are not reloaded when a resource file
+  changes, and the streams API and templates do not manage them.
+- The JSON schema gains a `resource` definition, the CUE schema `#Resource`, and
+  the full schema a `resources` list.
+
 ## [fork] slog-native logging and OTel log export
 
 Bento's logger was backed by logrus, which predates the standard library's
