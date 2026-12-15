@@ -203,9 +203,6 @@ These are on their own branches off `upstream/main` (`fix/...`) for upstream
 PRs, and cherry-picked here so the fork has them now. Drop them when merging an
 upstream release that includes them.
 
-- Spans of messages that fail a processor or an output write now get an
-  OpenTelemetry error status and a recorded exception, so Tempo and Jaeger show
-  them as failed (previously only an `error` tag).
 - Telemetry resources use a `ParentBased` sampler, matching the upstream
   `open_telemetry_collector` and `jaeger` tracers (fixed upstream in 1.23.0).
 - Cancelling the context passed to `RunCLI`/`RunCLIWithArgs` now triggers
